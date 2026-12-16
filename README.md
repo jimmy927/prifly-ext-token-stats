@@ -255,8 +255,13 @@ own model's rates for input, cache writes (the 5-minute and the 1-hour rate
 apart, as the API reports them in `usage.cache_creation`), cache reads and
 output. The prices are in `prices.ts`, taken from
 <https://platform.claude.com/docs/en/about-claude/pricing> and checked on
-2026-09-26; dated ids such as `claude-haiku-4-5-20251001` and `[1m]` suffixes
+2026-12-16; dated ids such as `claude-haiku-4-5-20251001` and `[1m]` suffixes
 count as their model.
+
+Haiku 5.5 has two tiers. A call whose prompt (input, cache writes and cache
+reads together) is over 100,000 tokens pays the higher rates for all of it,
+output included; 100,000 exactly is still the lower tier. The tier is chosen
+call by call, never from a total.
 
 - **On a subscription this is value used, not money billed.** A Pro or Max
   plan pays a flat fee; the cost here is what the same calls would have cost
@@ -267,8 +272,7 @@ count as their model.
 - Calls read before the 5-minute/1-hour split was kept (the archive) have all
   their cache writes priced at the 5-minute rate, so their cost is a lower bound.
 - Not priced: fast mode, US-only inference and the batch discount, none of
-  which Claude Code's transcripts show in use. The pricing page lists no
-  long-context rate for current models.
+  which Claude Code's transcripts show in use.
 
 ## Context window simulator
 
@@ -290,8 +294,9 @@ How a call is repriced (`simulate.ts`):
   been compacted just before it. The excess comes off the cache reads first,
   then off the cache writes (their 5-minute part first), then off the input.
   Output is unchanged.
-- The cut counts are priced with the same table as every other cost here.
-  Unpriced models are in no figure.
+- The cut counts are priced with the same table as every other cost here, a
+  Haiku 5.5 call in the tier of its cut length. Unpriced models are in no
+  figure.
 
 **This is an estimate, and the most a smaller window could save.** It leaves
 out the cost of the compaction calls themselves, the extra turns a smaller

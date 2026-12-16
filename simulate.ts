@@ -8,7 +8,7 @@
  * `C − W` comes off the cache reads first, then the cache writes (their
  * 5-minute part first), then the input; output is unchanged. A call with
  * `C ≤ W` is unchanged. The reduced counts are priced with `prices.ts`, as
- * every other cost on the page.
+ * every other cost on the page, so a long-context tier follows the cut length.
  *
  * Not modelled: the compaction calls themselves, the extra turns a smaller
  * window might need, and any change in quality. So the saving shown is the
@@ -16,7 +16,7 @@
  */
 
 import type { Usage } from "./parse";
-import { costOf, type Price, priceOf } from "./prices";
+import { costOf, type Price, priceOf, promptLength } from "./prices";
 import type { Columns } from "./store";
 
 /** The windows the page offers besides the one the calls ran with. */
@@ -26,7 +26,7 @@ type Counts = Pick<Usage, "input" | "cacheWrite" | "cacheWrite1h" | "cacheRead" 
 
 /** One call's counts as they would have been under a window of `window` tokens. */
 export function clip(u: Counts, window: number): Counts {
-  const context = u.input + u.cacheWrite + u.cacheRead;
+  const context = promptLength(u);
   if (context <= window) return u;
   let excess = context - window;
   const fromRead = Math.min(excess, u.cacheRead);
@@ -81,7 +81,7 @@ class Tally {
       this.unpriced += share;
       return;
     }
-    const context = u.input + u.cacheWrite + u.cacheRead;
+    const context = promptLength(u);
     this.calls += share;
     this.actual += costOf(price, u) * share;
     if (context > this.largest) this.largest = context;

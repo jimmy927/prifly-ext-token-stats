@@ -82,13 +82,22 @@ test("an unpriced model is counted apart, never costed", () => {
   expect(sim.actual).toBeCloseTo(0.215, 10);
 });
 
+test("a Haiku 5.5 call cut to 100,000 tokens or less is priced in the lower tier", () => {
+  const haiku = call("claude-haiku-5-5", { cacheRead: 150_000, output: 1000 });
+  const sim = simulateWindow([haiku], [120_000, 100_000]);
+  // As run and cut to 120k, $0.05 a read and $2.50 output; cut to 100k, $0.01 and $0.50.
+  expect(sim.actual).toBeCloseTo(0.01, 12);
+  expect(sim.windows[0]?.cost).toBeCloseTo(0.0085, 12);
+  expect(sim.windows[1]?.cost).toBeCloseTo(0.0015, 12);
+});
+
 test("a smaller window never costs more", () => {
   let seed = 7;
   const rand = (n: number) => {
     seed = (seed * 48_271) % 2_147_483_647;
     return Math.floor((seed / 2_147_483_647) * n);
   };
-  const models = ["claude-opus-5-5", "claude-sonnet-4-6", "claude-haiku-4-5", "claude-fable-5"];
+  const models = ["claude-opus-5-5", "claude-sonnet-4-6", "claude-haiku-5-5", "claude-fable-5"];
   const usages = Array.from({ length: 500 }, (_, k) => {
     const cacheWrite = rand(400_000);
     return call(models[k % models.length] ?? "", {
